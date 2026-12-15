@@ -7,7 +7,11 @@
 // Fairness contract: each difference keeps an anchor cue (a unique
 // edge, colour or shape), sits away from the border, and keeps at
 // least 64px from every other difference. Coordinates are recorded at
-// plant time, so hit-testing is exact on either panel.
+// plant time, so hit-testing is exact on either panel. A mutation
+// that would paint zero changed pixels on its host kind (dots on a
+// painter with no dots, flipping a symmetric painter, recolouring an
+// unlit glow) is remapped to a visible change of the same tier, so
+// every planted difference can actually be seen and found.
 
 import { ANCHOR_PALETTE, PANEL_W, PANEL_H } from "./scene-painters.js";
 
@@ -28,6 +32,40 @@ const KIND_SWAPS = {
 function otherColor(rng, current) {
   const choices = ANCHOR_PALETTE.filter((c) => c !== current);
   return rng.pick(choices);
+}
+
+// Which painters actually draw the `dots` count. Mushroom spots are
+// capped at four, so its count only shows while dots stays under 3
+// (the mutation then adds one spot instead of hitting the cap).
+const DOT_PAINTERS = new Set(["crate", "jar", "sign", "book", "fish"]);
+function dotsPaint(anchor) {
+  return DOT_PAINTERS.has(anchor.kind) ||
+    (anchor.kind === "mushroom" && anchor.dots < 3);
+}
+
+// Which painters look different mirrored. Lantern, window, star,
+// shell and bottle are symmetric; a lit candle is too (its smoke
+// curl only shows unlit), and a jar's dot grid mirrors onto itself
+// whenever the count is even.
+function flipPaints(anchor) {
+  if (["lantern", "window", "star", "shell", "bottle"].includes(anchor.kind)) return false;
+  if (anchor.kind === "candle" && anchor.lit) return false;
+  if (anchor.kind === "jar" && anchor.dots % 2 === 0) return false;
+  return true;
+}
+
+// Glow kinds paint their colour only while lit; unlit they are grey,
+// so a plain recolour of an unlit one would change no pixel.
+function colourPaints(anchor) {
+  return !(["lantern", "window", "star"].includes(anchor.kind) && !anchor.lit);
+}
+
+// Deterministic next palette colour: remaps must not consume RNG
+// draws the original mode would not have, or every later difference
+// in the scene would reshuffle for the same seed.
+function nextColor(current) {
+  const at = ANCHOR_PALETTE.indexOf(current);
+  return ANCHOR_PALETTE[(at + 1) % ANCHOR_PALETTE.length];
 }
 
 function nearColor(hex) {
@@ -63,8 +101,29 @@ function mutateAnchor(rng, tier, anchor) {
   }
   if (tier === "T2") {
     const mode = rng.int(0, 3);
-    if (mode === 0) { anchor.c = otherColor(rng, anchor.c); return { label: `the ${anchor.kind} changed colour` }; }
-    if (mode === 1) { anchor.flip = -(anchor.flip || 1); return { label: `the ${anchor.kind} turned around` }; }
+    if (mode === 0) {
+      anchor.c = otherColor(rng, anchor.c);
+      if (!colourPaints(anchor)) {
+        // Unlit glow: light it (in its new colour) so the swap shows.
+        anchor.lit = true;
+        return { label: `the ${anchor.kind} lit up` };
+      }
+      return { label: `the ${anchor.kind} changed colour` };
+    }
+    if (mode === 1) {
+      if (flipPaints(anchor)) {
+        anchor.flip = -(anchor.flip || 1);
+        return { label: `the ${anchor.kind} turned around` };
+      }
+      // Symmetric painter: a mirror would be pixel-identical, so the
+      // swap becomes a colour change (or lighting an unlit glow).
+      if (!colourPaints(anchor)) {
+        anchor.lit = true;
+        return { label: `the ${anchor.kind} lit up` };
+      }
+      anchor.c = nextColor(anchor.c);
+      return { label: `the ${anchor.kind} changed colour` };
+    }
     if (mode === 2 && ["lantern", "candle", "window", "star"].includes(anchor.kind)) {
       anchor.lit = !anchor.lit;
       return { label: anchor.lit ? `the ${anchor.kind} lit up` : `the ${anchor.kind} went dark` };
@@ -76,8 +135,23 @@ function mutateAnchor(rng, tier, anchor) {
   }
   const mode = rng.int(0, 3);
   if (mode === 0) {
-    anchor.dots = anchor.dots >= 4 ? anchor.dots - 2 : anchor.dots + 1;
-    return { label: `the ${anchor.kind} gained a mark` };
+    if (dotsPaint(anchor)) {
+      if (anchor.dots >= 4) {
+        anchor.dots -= 2;
+        return { label: `the ${anchor.kind} lost some marks` };
+      }
+      anchor.dots += 1;
+      return { label: `the ${anchor.kind} gained a mark` };
+    }
+    // This painter shows no dot count, so the property change
+    // becomes a shrink or a sideways shuffle instead (chosen by id,
+    // no extra RNG draw, so the seed stream is unchanged).
+    if (anchor.id % 2 === 0) {
+      anchor.s = Math.round(anchor.s * 0.76);
+      return { label: `the ${anchor.kind} shrank` };
+    }
+    anchor.x += anchor.x < PANEL_W / 2 ? 17 : -17;
+    return { label: `the ${anchor.kind} shuffled sideways` };
   }
   if (mode === 1) {
     anchor.x += rng.chance(0.5) ? 17 : -17;

@@ -118,8 +118,11 @@ function finishScene(won) {
 // ---------- hunting ----------
 function huntAt(point, now) {
   if (state.screen !== "hunt" || !point) return;
-  state.clicks++;
   const hit = differenceAt(state.differences, point.x, point.y);
+  if (!hit && state.differences.some(
+    (d) => d.found && Math.hypot(d.x - point.x, d.y - point.y) <= d.radius,
+  )) return; // tapping an already-found ring is not a misclick
+  state.clicks++;
   if (hit) {
     hit.found = true;
     hit.foundAt = now;
@@ -213,6 +216,9 @@ window.addEventListener("keydown", (event) => {
   if (key === "r") { startScene(state.sceneIndex); return; }
   if (key === "h") { fireSonar(now); return; }
   if (key === "enter") {
+    // A focused footer button fires its own click on Enter; handling
+    // it here too would double-fire (e.g. two sonar hints at once).
+    if (event.target instanceof HTMLButtonElement) return;
     if (state.screen === "complete") startScene(state.sceneIndex + 1);
     else if (state.screen === "timeup") state.screen = "select";
     else if (state.keyboardCursor) huntAt({ ...state.keyboardCursor, side: "left" }, now);
@@ -239,19 +245,27 @@ window.addEventListener("keyup", (event) => {
   if (event.code === "Space") state.blinking = false;
 });
 
-document.getElementById("hint-button").addEventListener("click", () => {
+// Footer buttons blur after a click so a later Enter hunts with the
+// keyboard cursor instead of re-pressing the button.
+function wireButton(id, action) {
+  document.getElementById(id).addEventListener("click", (event) => {
+    action();
+    event.currentTarget.blur();
+  });
+}
+wireButton("hint-button", () => {
   ensureAudio();
   fireSonar(performance.now());
 });
-document.getElementById("scene-button").addEventListener("click", () => {
+wireButton("scene-button", () => {
   state.screen = "select";
   refreshHud(hud, state);
 });
-document.getElementById("seed-button").addEventListener("click", () => {
+wireButton("seed-button", () => {
   state.score = 0;
   startScene(state.sceneIndex, randomSeedText());
 });
-document.getElementById("restart-button").addEventListener("click", () => {
+wireButton("restart-button", () => {
   startScene(state.sceneIndex);
 });
 
@@ -265,41 +279,60 @@ function applyDemo(mode) {
     for (let i = 0; i < count; i++) {
       picks.push(sorted[Math.floor(((i + 0.5) / count) * sorted.length)]);
     }
-    for (const d of new Set(picks)) { d.found = true; d.foundAt = now - 900; }
-    return picks.length;
+    const unique = [...new Set(picks)];
+    for (const d of unique) { d.found = true; d.foundAt = now - 900; }
+    return unique;
+  };
+  // Demo score/toast come from the real scoring formula applied to
+  // the differences actually marked found, in find order: tier pay
+  // plus a 25-point step per streak level, exactly as huntAt pays.
+  const tierPay = { T1: 100, T2: 150, T3: 250 };
+  const scoreFinds = (picks) => {
+    let score = 0;
+    picks.forEach((d, i) => { score += tierPay[d.tier] + i * 25; });
+    const last = picks[picks.length - 1];
+    return { score, last, lastGain: tierPay[last.tier] + (picks.length - 1) * 25 };
   };
   if (mode === "cover") {
     startScene(0, "20261215");
-    markFound(4);
-    state.score = 1250;
-    state.streak = 5;
-    state.clicks = 5;
-    state.secondsLeft = 47;
+    const picks = markFound(4);
+    const { score, last, lastGain } = scoreFinds(picks);
+    state.score = score;
+    state.streak = picks.length + 1;
+    state.clicks = picks.length;
+    state.secondsLeft = 47; // under 40% of 130s: the clock runs amber
     const open = state.differences.find((d) => !d.found);
     state.loupe = open
-      ? { x: Math.min(PANEL_W - 84, Math.max(84, open.x + 58)), y: Math.min(PANEL_H - 84, Math.max(96, open.y - 6)) }
+      ? { x: Math.min(PANEL_W - 68, Math.max(68, open.x + 74)), y: Math.min(PANEL_H - 68, Math.max(84, open.y - 6)) }
       : { x: 420, y: 300 };
-    state.toast = { text: "Found (T2 swap): the lantern went dark · +275", at: now };
+    state.toast = {
+      text: `Found (${last.tier} ${TIER_NAMES[last.tier]}): ${last.label} · +${lastGain}`,
+      at: now,
+    };
   } else if (mode === "harbour") {
     startScene(1, "20261215");
-    markFound(3);
-    state.score = 860;
-    state.streak = 4;
-    state.clicks = 4;
+    const picks = markFound(3);
+    state.score = scoreFinds(picks).score;
+    state.streak = picks.length + 1;
+    state.clicks = picks.length;
     state.secondsLeft = 63;
     state.hintsLeft = 2;
     state.hintsUsed = 1;
     const quadrant = sonarQuadrant(state.differences, () => 0);
     state.sonar = { ...quadrant, startedAt: now - 700 };
-    state.toast = { text: "Sonar: a T2 change hides in that quadrant (−8s).", at: now };
+    state.toast = {
+      text: `Sonar: a ${quadrant.tier} change hides in that quadrant (−8s).`,
+      at: now,
+    };
   } else if (mode === "complete") {
     startScene(2, "20261215");
     for (const d of state.differences) { d.found = true; d.foundAt = now - 900; }
-    state.score = 2140;
-    state.streak = 6;
-    state.clicks = state.differences.length + 1;
-    state.misses = 1;
     state.secondsLeft = 58;
+    state.score = scoreFinds(state.differences).score +
+      Math.round(state.secondsLeft) * 10; // finishScene time bonus
+    state.streak = Math.min(9, state.differences.length + 1);
+    state.clicks = state.differences.length;
+    state.misses = 0;
     state.screen = "complete";
     state.starsByScene = { 0: 3, 1: 2, 2: 3 };
   } else if (mode === "select") {
@@ -340,8 +373,9 @@ else startScene(startIndex);
 requestAnimationFrame(frame);
 
 // A tiny read-only handle so automated play-tests can verify the hunt
-// (clicks on both panels, counter, timer, hint) without guessing pixels.
-window.__fourSecondsLater = {
+// (clicks on both panels, counter, timer, hint) without guessing
+// pixels. Only exposed with ?debug, never in a normal game.
+if (params.has("debug")) window.__fourSecondsLater = {
   state: () => ({
     screen: state.screen,
     scene: state.scene.id,

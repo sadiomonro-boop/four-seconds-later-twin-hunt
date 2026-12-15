@@ -35,15 +35,17 @@ export function refreshHud(hud, state) {
   hud.found.textContent = `${found} of ${total} found`;
   hud.remain.textContent = total - found === 1 ? "1 remains" : `${total - found} remain`;
   hud.clock.textContent = formatClock(state.secondsLeft);
-  const low = state.secondsLeft <= 20;
-  hud.clock.className = low ? "low" : "";
-  hud.clockBar.className = low ? "low" : "";
+  // Time pressure you can feel: amber under 40% left, red under 20s.
+  const pressure = state.secondsLeft <= 20 ? "low"
+    : state.secondsLeft <= state.scene.seconds * 0.4 ? "warn" : "";
+  hud.clock.className = pressure;
+  hud.clockBar.className = pressure;
   hud.clockBar.style.width = `${Math.max(0, (state.secondsLeft / state.scene.seconds) * 100)}%`;
   hud.tierChip.textContent =
     `${tierChipText(state.sceneIndex, total)} · ${state.scene.tierMix}`;
   hud.scoreChip.textContent = `Score ${state.score}`;
   hud.streakChip.textContent = state.streak > 1
-    ? `Streak ×${state.streak} · hint-free run!`
+    ? `Streak ×${state.streak}${state.hintsUsed === 0 ? " · hint-free run!" : ""}`
     : "Streak ×1";
   hud.seedChip.textContent = `Seed ${state.seedText} · replayable`;
   hud.hintButton.textContent = state.hintsLeft > 0

@@ -118,7 +118,9 @@ function drawLoupe(ctx, state) {
   const at = state.loupe;
   if (!at || state.screen !== "hunt") return;
   const scale = panelScale();
-  const radius = 74;
+  // Teal/white and smaller than a find-ring's reach, so the lens can
+  // never be mistaken for one of the gold/red found markers.
+  const radius = 60;
   const zoom = 2.3;
   for (const [ox, slice] of [[VIEW.leftX, state.leftCanvas], [VIEW.rightX, state.rightCanvas]]) {
     const cx = ox + at.x * scale;
@@ -133,27 +135,41 @@ function drawLoupe(ctx, state) {
     );
     ctx.restore();
     ctx.save();
-    ctx.strokeStyle = "#ffd76a";
+    ctx.strokeStyle = "#4ecdc4";
     ctx.lineWidth = 4;
     ctx.shadowColor = "rgba(0,0,0,0.6)";
     ctx.shadowBlur = 10;
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(255,89,100,0.9)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
-    ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
-    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 4, 0, Math.PI * 2); ctx.stroke();
+    // white crosshair with a dark under-stroke, readable on any scene
+    for (const [style, width] of [["rgba(10,7,28,0.8)", 4], ["#ffffff", 2]]) {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
+      ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+      ctx.stroke();
+    }
     // inner glass highlight so the lens reads as glass, not a hole
     ctx.strokeStyle = "rgba(255,255,255,0.35)";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, radius - 7, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
-    ctx.fillStyle = "#ffd76a";
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 9, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+    // Label on its own dark pill, clear of the lens rim.
     ctx.font = "800 13px 'Trebuchet MS', Verdana, sans-serif";
+    const label = "LOUPE ×2.3";
+    const pillW = ctx.measureText(label).width + 20;
+    const pillX = Math.min(VIEW.canvasW - pillW / 2 - 4, Math.max(pillW / 2 + 4, cx));
+    const above = cy - radius - 26 >= VIEW.panelY + 2;
+    const pillY = above ? cy - radius - 26 : cy + radius + 6;
+    ctx.fillStyle = "rgba(10,7,28,0.88)";
+    ctx.beginPath(); ctx.roundRect(pillX - pillW / 2, pillY, pillW, 20, 10); ctx.fill();
+    ctx.strokeStyle = "#4ecdc4"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = "#b8fff6";
     ctx.textAlign = "center";
-    const labelY = cy - radius - 8 < VIEW.panelY + 14 ? cy + radius + 20 : cy - radius - 8;
-    ctx.fillText("LOUPE ×2.3", cx, labelY);
+    ctx.fillText(label, pillX, pillY + 14.5);
     ctx.restore();
   }
 }

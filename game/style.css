@@ -76,6 +76,7 @@ body {
   color: #b8ffd9;
 }
 
+#clock.warn { color: #ffb52e; }
 #clock.low { color: #ff6b5e; }
 
 #clock-track {
@@ -94,6 +95,7 @@ body {
   transition: width 0.25s linear;
 }
 
+#clock-bar.warn { background: linear-gradient(90deg, #ffb52e, #ffe74c); }
 #clock-bar.low { background: linear-gradient(90deg, #ff3b30, #ffb52e); }
 
 #chip-row {

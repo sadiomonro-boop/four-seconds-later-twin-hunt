@@ -15,7 +15,7 @@ export const ANCHOR_PALETTE = [
 
 export const SCENES = [
   {
-    id: "night-market", name: "Night Market", place: "Lantern Row",
+    id: "night-market", name: "Night Market", place: "Lantern Row", awning: true,
     sky: ["#1b1440", "#4a2d82"], ground: "#2a1c4e", accent: "#ffd76a",
     kinds: ["lantern", "crate", "jar", "fruit", "cup", "sign", "hat", "bottle", "flag", "candle"],
     perches: [[150, 40, 560], [262, 30, 570], [372, 40, 560], [462, 30, 570]],
@@ -43,7 +43,7 @@ export const SCENES = [
     diffs: 10, seconds: 115, tierMix: "T2/T3 mix",
   },
   {
-    id: "bakery-dawn", name: "Bakery at Dawn", place: "Crumb & Ember",
+    id: "bakery-dawn", name: "Bakery at Dawn", place: "Crumb & Ember", awning: true,
     sky: ["#4d2438", "#e08a4c"], ground: "#5e3421", accent: "#ffe3ae",
     kinds: ["cup", "jar", "fruit", "candle", "book", "flower", "bottle", "hat", "sign", "lantern"],
     perches: [[154, 40, 560], [268, 30, 570], [378, 40, 560], [464, 30, 570]],
@@ -147,8 +147,9 @@ function silhouetteRow(ctx, scene, baseY, heights, color) {
 
 function perchShelves(ctx, scene) {
   for (const [y, x0, x1] of scene.perches) {
-    // striped awning canopy above each counter row
-    for (let x = x0; x < x1; x += 44) {
+    // striped awning canopy above each counter row — market and
+    // bakery stalls only; docks, benches and ledges stay bare
+    for (let x = x0; scene.awning && x < x1; x += 44) {
       ctx.fillStyle = ((x / 44) | 0) % 2 ? "rgba(255,89,100,0.30)" : "rgba(255,246,216,0.26)";
       ctx.beginPath();
       ctx.moveTo(x, y - 58);
@@ -158,7 +159,6 @@ function perchShelves(ctx, scene) {
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(x0, y + 16, x1 - x0, 7);
     ctx.fillStyle = scene.accent;
