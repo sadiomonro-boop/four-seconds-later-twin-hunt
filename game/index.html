@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Seconds Later — a twin-panel spot-the-difference hunt</title>
+<meta name="description" content="Same place, two slices of time: t and t+4s. Spot what changed across six procedural scenes, with a linked loupe, sonar hints and seeded replay.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <header id="hud-top">
+    <div id="brand">
+      <h1>FOUR SECONDS LATER</h1>
+      <p id="scene-line">Night Market &middot; what changed in 4 seconds?</p>
+    </div>
+    <div id="counter-box" aria-live="polite">
+      <span id="found-count">0 of 7 found</span>
+      <span id="remain-count">7 remain</span>
+    </div>
+    <div id="clock-box">
+      <span id="clock">2:00</span>
+      <div id="clock-track"><div id="clock-bar"></div></div>
+    </div>
+  </header>
+
+  <section id="chip-row">
+    <span id="tier-chip" title="Difference mix in this scene">T1 add/remove &middot; T2 swap &middot; T3 property-only</span>
+    <span id="score-chip">Score 0</span>
+    <span id="streak-chip">Streak &times;1</span>
+    <span id="seed-chip">Seed 20261215</span>
+  </section>
+
+  <canvas id="twin-canvas" width="1240" height="548"></canvas>
+
+  <footer id="controls">
+    <button id="hint-button" type="button">Sonar hint (&minus;8s) &middot; 3 left</button>
+    <button id="scene-button" type="button">Scenes</button>
+    <button id="seed-button" type="button">New seed</button>
+    <button id="restart-button" type="button">Restart scene</button>
+    <p id="how-line">Click either panel where time changed something. Move for the linked loupe,
+      hold <b>Space</b> to blink t &rarr; t+4s, arrow keys + <b>Enter</b> hunt by keyboard, <b>H</b> pings sonar.
+      A wrong click costs 5 seconds.</p>
+  </footer>
+</main>
+<script type="module" src="src/game-loop.js"></script>
+</body>
+</html>

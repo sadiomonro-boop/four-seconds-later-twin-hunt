@@ -1,0 +1,169 @@
+/* Four Seconds Later — page chrome around the twin canvas.
+   The scenes themselves are painted procedurally; this sheet only frames
+   the counter, clock, challenge chip and controls so the hunt reads at
+   a glance, even shrunk to a thumbnail. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(1200px 700px at 50% -10%, #2b2350 0%, #141126 55%, #0b0918 100%);
+  color: #f4eedd;
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+
+#stage {
+  width: min(1280px, 98vw);
+  padding: 14px 20px 10px;
+}
+
+#hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+#brand h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: 3px;
+  color: #ffd76a;
+  text-shadow: 0 2px 0 #7a4a12, 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+#scene-line {
+  margin: 2px 0 0;
+  font-size: 16px;
+  color: #cfc6ff;
+}
+
+#counter-box {
+  text-align: center;
+  background: linear-gradient(180deg, #fff6d8, #ffe9a8);
+  color: #3a2405;
+  border: 3px solid #ffb52e;
+  border-radius: 16px;
+  padding: 6px 26px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#found-count {
+  display: block;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+#remain-count {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: #8a4b00;
+  white-space: nowrap;
+}
+
+#clock-box { text-align: right; min-width: 190px; }
+
+#clock {
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #b8ffd9;
+}
+
+#clock.low { color: #ff6b5e; }
+
+#clock-track {
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+#clock-bar {
+  height: 100%;
+  width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #2ee6a8, #b8ffd9);
+  transition: width 0.25s linear;
+}
+
+#clock-bar.low { background: linear-gradient(90deg, #ff3b30, #ffb52e); }
+
+#chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+
+#chip-row span {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #efeaff;
+}
+
+#tier-chip { background: #4a2d82; border-color: #9d7bff; color: #ffe9a8; }
+#streak-chip { color: #ffd76a; }
+
+#twin-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  cursor: crosshair;
+  background: #191433;
+}
+
+#controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#controls button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2a1a04;
+  background: linear-gradient(180deg, #ffe9a8, #ffc44d);
+  border: 2px solid #b97a10;
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+#controls button:hover { filter: brightness(1.07); }
+#controls button:active { transform: translateY(1px); }
+#controls button:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+#how-line {
+  flex: 1 1 420px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #c9c2e8;
+}
+
+#how-line b { color: #ffd76a; }
+
+@media (max-width: 760px) {
+  #brand h1 { font-size: 22px; letter-spacing: 1.5px; }
+  #found-count { font-size: 24px; }
+  #clock { font-size: 28px; }
+  #clock-box { min-width: 120px; }
+  #counter-box { padding: 4px 14px 6px; }
+}
